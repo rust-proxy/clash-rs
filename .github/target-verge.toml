@@ -1,60 +1,14 @@
 [[target]]
-os = "windows-latest"
-target = "x86_64-pc-windows-msvc"
-release-name = "x86_64-pc-windows-msvc-static-crt"
-postfix = ".exe"
-extra-args = "--locked -F plus,naive-static,naive-download"
-rustflags = "-Ctarget-feature=+crt-static --cfg tokio_unstable"
-
-[[target]]
-os = "windows-latest"
-target = "aarch64-pc-windows-msvc"
-release-name = "aarch64-pc-windows-msvc-static-crt"
-postfix = ".exe"
-extra-args = "--locked -F standard,naive-static,naive-download"
-rustflags = "-Ctarget-feature=+crt-static --cfg tokio_unstable"
-nasm = true
-skip-test = true
-
-# macOS
-
-[[target]]
-os = "macos-15-intel"
+os = "macos-15"
 target = "x86_64-apple-darwin"
 release-name = "x86_64-apple-darwin"
 extra-args = "--locked -F plus,naive-static,naive-download"
 
 [[target]]
-os = "macos-15-intel"
+os = "macos-15"
 target = "aarch64-apple-darwin"
 release-name = "aarch64-apple-darwin"
 skip-test = true
 extra-args = "--locked -F plus,naive-static,naive-download"
 
 # macOS static-crt
-
-[[target]]
-os = "ubuntu-latest"
-target = "x86_64-unknown-linux-gnu"
-release-name = "x86_64-unknown-linux-gnu"
-tool = "cross"
-extra-args = "--locked --config=.github/docker-tests.toml -F plus,naive-static,naive-download"
-rustflags = "-Z unstable-options -C linker-features=+lld --cfg tokio_unstable"
-
-[[target]]
-os = "ubuntu-latest"
-target = "aarch64-unknown-linux-gnu"
-release-name = "aarch64-unknown-linux-gnu"
-tool = "cross"
-extra-args = "--locked --config=.github/docker-tests.toml -F plus,naive-static,naive-download"
-rustflags = "-Z unstable-options -C linker-features=+lld --cfg tokio_unstable"
-
-[[target]]
-os = "ubuntu-latest"
-target = "armv7-unknown-linux-gnueabihf"
-release-name = "armv7-unknown-linux-gnueabihf"
-tool = "cross"
-extra-args = "--locked --config=.github/docker-tests.toml -F plus,naive-static,naive-download"
-rustflags = "-Z unstable-options -C linker-features=+lld --cfg tokio_unstable"
-
-# Linux arm musl

@@ -1,8 +1,8 @@
-name: Build Verge prerelease
+name: Build Verge macOS binaries
 
 on:
   push:
-    branches: [ci/verge-prebuilt-43df4181]
+    branches: [ci/verge-macos-43df4181]
 
 permissions:
   contents: write
