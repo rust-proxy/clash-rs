@@ -1,0 +1,18 @@
+name: Build Verge prerelease
+
+on:
+  push:
+    branches: [ci/verge-prebuilt-b23fbbf0]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    uses: rust-proxy/workflows/.github/workflows/rust-build.yml@b662c8715350dc868ca2057c84b7f0155816cbe0
+    with:
+      rust-toolchain: "1.99.1"
+      packages: clash-rs
+      target-config-file: .github/target-verge.toml
+      only-clippy-tests-on-pr: true
+      sccache-max-size: "500M"
