@@ -1,4 +1,4 @@
-name: Build Verge macOS binaries
+name: Build Verge prerelease
 
 on:
   push:
