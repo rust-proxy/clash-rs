@@ -1,0 +1,80 @@
+name: Build Verge prerelease
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ci/verge-prebuilt-9e9777ee]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    uses: rust-proxy/workflows/.github/workflows/rust-build.yml@b662c8715350dc868ca2057c84b7f0155816cbe0
+    with:
+      rust-toolchain: "1.99.1"
+      packages: clash-rs
+      target-config-file: .github/target-verge.toml
+      only-clippy-tests-on-pr: true
+      sccache-max-size: "500M"
+
+  macos:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-apple-darwin
+            cpu: x86_64
+            cronet: amd64
+            digest: dddb764dad4ea2008699f6b9dd0b70d3042d917097bd657200b149e3446307b2
+          - target: aarch64-apple-darwin
+            cpu: arm64
+            cronet: arm64
+            digest: 3c03d46121140a66044dc42b17197ac046870b945cbb2ef292223645a17d6034
+    env:
+      RUSTC_BOOTSTRAP: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 9e9777ee6a097345765d006e9eb8a7038b798427
+          submodules: recursive
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.99.1"
+          targets: ${{ matrix.target }}
+      - name: Download and verify the Cronet archive
+        env:
+          CRONET_DOWNLOAD_DIR: ${{ runner.temp }}/verge-cronet
+          CRONET_ARCH: ${{ matrix.cronet }}
+          CRONET_SHA256: ${{ matrix.digest }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$CRONET_DOWNLOAD_DIR"
+          base=https://github.com/rust-proxy/cronet-binaries/releases/download/v154.0.8037.49
+          archive="libcronet-darwin-$CRONET_ARCH.a"
+          curl --fail --location --retry 6 --retry-all-errors --connect-timeout 30 \
+            "$base/$archive" --output "$CRONET_DOWNLOAD_DIR/$archive"
+          cd "$CRONET_DOWNLOAD_DIR"
+          printf '%s  %s\n' "$CRONET_SHA256" "$archive" | shasum -a 256 -c -
+          echo "CRONET_DOWNLOAD_DIR=$CRONET_DOWNLOAD_DIR" >> "$GITHUB_ENV"
+      - name: Build and verify the macOS target
+        env:
+          TARGET: ${{ matrix.target }}
+          CPU: ${{ matrix.cpu }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          cargo build --locked --release -p clash-rs --target "$TARGET" \
+            --features plus,naive-static,naive-download
+          lipo "target/$TARGET/release/clash-rs" -verify_arch "$CPU"
+          cp "target/$TARGET/release/clash-rs" "artifacts/clash-rs-$TARGET"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.target }}-binaries
+          path: artifacts/
+          if-no-files-found: error
