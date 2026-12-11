@@ -1,0 +1,59 @@
+name: Build Verge macOS binaries
+
+on:
+  push:
+    branches: [ci/verge-intel-b23fbbf0]
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    env:
+      RUSTC_BOOTSTRAP: "1"
+      CRONET_DOWNLOAD_DIR: ${{ runner.temp }}/verge-cronet
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: b23fbbf05698e70aea8a08545331c6d752f2e7ac
+          submodules: recursive
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.99.1"
+          targets: x86_64-apple-darwin,aarch64-apple-darwin
+      - name: Download and verify Cronet archives
+        run: |
+          set -euo pipefail
+          mkdir -p "$CRONET_DOWNLOAD_DIR"
+          base=https://github.com/rust-proxy/cronet-binaries/releases/download/v154.0.8037.49
+          for arch in amd64 arm64; do
+            archive="libcronet-darwin-${arch}.a"
+            curl --fail --location --retry 6 --retry-all-errors --connect-timeout 30 \
+              "$base/$archive" --output "$CRONET_DOWNLOAD_DIR/$archive"
+          done
+          cd "$CRONET_DOWNLOAD_DIR"
+          shasum -a 256 -c <<'SHA256'
+          dddb764dad4ea2008699f6b9dd0b70d3042d917097bd657200b149e3446307b2  libcronet-darwin-amd64.a
+          3c03d46121140a66044dc42b17197ac046870b945cbb2ef292223645a17d6034  libcronet-darwin-arm64.a
+          SHA256
+      - name: Build both macOS architectures
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          for arch in x86_64 aarch64; do
+            target="${arch}-apple-darwin"
+            cargo build --locked --release -p clash-rs --target "$target" \
+              --features plus,naive-static,naive-download
+            cpu="$arch"
+            if [[ "$cpu" == aarch64 ]]; then cpu=arm64; fi
+            lipo "target/$target/release/clash-rs" -verify_arch "$cpu"
+            cp "target/$target/release/clash-rs" "artifacts/clash-rs-$target"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: verge-macos-binaries
+          path: artifacts/
+          if-no-files-found: error
