@@ -13,7 +13,6 @@ jobs:
     timeout-minutes: 90
     env:
       RUSTC_BOOTSTRAP: "1"
-      CRONET_DOWNLOAD_DIR: ${{ runner.temp }}/verge-cronet
     steps:
       - uses: actions/checkout@v6
         with:
@@ -25,6 +24,8 @@ jobs:
           toolchain: "1.99.1"
           targets: x86_64-apple-darwin,aarch64-apple-darwin
       - name: Download and verify Cronet archives
+        env:
+          CRONET_DOWNLOAD_DIR: ${{ runner.temp }}/verge-cronet
         run: |
           set -euo pipefail
           mkdir -p "$CRONET_DOWNLOAD_DIR"
@@ -39,6 +40,7 @@ jobs:
           dddb764dad4ea2008699f6b9dd0b70d3042d917097bd657200b149e3446307b2  libcronet-darwin-amd64.a
           3c03d46121140a66044dc42b17197ac046870b945cbb2ef292223645a17d6034  libcronet-darwin-arm64.a
           SHA256
+          echo "CRONET_DOWNLOAD_DIR=$CRONET_DOWNLOAD_DIR" >> "$GITHUB_ENV"
       - name: Build both macOS architectures
         run: |
           set -euo pipefail
