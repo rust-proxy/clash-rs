@@ -1,6 +1,7 @@
 name: Build Verge prerelease
 
 on:
+  workflow_dispatch:
   push:
     branches: [ci/verge-prebuilt-b23fbbf0]
 
